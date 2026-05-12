@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מעקב אימונים</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F5F5F0;color:#1a1a1a;min-height:100vh;padding:1rem}
+.app{max-width:680px;margin:auto;direction:rtl}
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:1.25rem}
+.day-card{border-radius:8px;border:0.5px solid #ddd;padding:7px 3px;text-align:center;cursor:pointer;transition:transform .2s;background:#fff;position:relative;overflow:hidden}
+.day-card:hover{transform:translateY(-2px);border-color:#aaa}
+.day-card.active{border:2px solid #7F77DD;background:#EEEDFE}
+.day-label{font-size:10px;color:#666;margin-bottom:3px}
+.day-icon{font-size:20px;margin:3px 0;display:flex;align-items:center;justify-content:center;min-height:26px}
+.day-type{font-size:9px;font-weight:500}
+.anim-muscle{animation:flex 1.4s ease-in-out infinite;display:inline-block}
+.anim-run{animation:run .7s linear infinite;display:inline-block}
+.anim-rest{animation:breathe 2.5s ease-in-out infinite;display:inline-block}
+.anim-legs{animation:squat 1.2s ease-in-out infinite;display:inline-block}
+@keyframes flex{0%,100%{transform:scale(1) rotate(0deg)}40%{transform:scale(1.15) rotate(-5deg)}60%{transform:scale(1.15) rotate(5deg)}}
+@keyframes run{0%{transform:rotate(0deg) translateX(0)}25%{transform:rotate(-8deg) translateX(2px)}75%{transform:rotate(8deg) translateX(-2px)}100%{transform:rotate(0deg) translateX(0)}}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.08);opacity:.7}}
+@keyframes squat{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.85)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes slideIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes ripple{0%{transform:scale(0);opacity:.5}100%{transform:scale(4);opacity:0}}
+.section-title{font-size:15px;font-weight:500;margin-bottom:.9rem;color:#1a1a1a;display:flex;align-items:center;gap:8px}
+.workout-view{animation:slideIn .3s ease}
+.exercise-list{display:flex;flex-direction:column;gap:7px}
+.exercise-card{background:#fff;border:0.5px solid #ddd;border-radius:8px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;transition:all .2s;position:relative;overflow:hidden}
+.exercise-card.done{background:#EAF3DE;border-color:#97C459}
+.exercise-card.done .ex-name{text-decoration:line-through;color:#888}
+.ex-left{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.ex-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-detail{font-size:11px;color:#666}
+.ex-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.check-btn{width:26px;height:26px;border-radius:50%;border:1.5px solid #bbb;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;color:#999;flex-shrink:0;font-size:13px}
+.check-btn.checked{background:#639922;border-color:#639922;color:white}
+.edit-btn{width:26px;height:26px;border-radius:50%;border:0.5px solid #ddd;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#888;transition:all .2s;font-size:13px}
+.edit-btn:hover{border-color:#aaa;background:#f5f5f5}
+.progress-bar-wrap{background:#eee;border-radius:20px;height:7px;overflow:hidden;margin:6px 0}
+.progress-bar{height:100%;border-radius:20px;background:#639922;transition:width .5s ease}
+.day-progress{margin-bottom:.9rem;background:#f5f5f0;border-radius:8px;padding:10px 14px}
+.prog-label{font-size:12px;color:#666;display:flex;justify-content:space-between}
+.rest-view,.run-view{text-align:center;padding:1.5rem 1rem;animation:fadeIn .4s ease}
+.overlay{position:relative;margin-top:1rem;background:rgba(0,0,0,.35);border-radius:12px;padding:2rem 1rem;display:flex;align-items:center;justify-content:center;min-height:320px}
+.modal{background:#fff;border-radius:12px;border:0.5px solid #ddd;padding:1.25rem;width:100%;max-width:440px;animation:popIn .25s ease}
+.modal-title{font-size:15px;font-weight:500;margin-bottom:1rem;display:flex;align-items:center;gap:8px}
+.modal-section{margin-bottom:1rem}
+.modal-label{font-size:12px;color:#666;margin-bottom:5px}
+.modal-input{width:100%;padding:7px 10px;border-radius:8px;border:0.5px solid #bbb;background:#fff;color:#1a1a1a;font-size:13px;font-family:inherit}
+.modal-input:focus{outline:none;border-color:#7F77DD}
+.btn-row{display:flex;gap:8px;margin-top:1rem}
+.btn-primary{flex:1;padding:8px;border-radius:8px;border:none;background:#7F77DD;color:white;font-size:13px;font-weight:500;cursor:pointer;transition:opacity .2s;font-family:inherit}
+.btn-primary:hover{opacity:.88}
+.btn-secondary{flex:1;padding:8px;border-radius:8px;border:0.5px solid #bbb;background:transparent;color:#1a1a1a;font-size:13px;cursor:pointer;transition:background .2s;font-family:inherit}
+.btn-secondary:hover{background:#f5f5f5}
+.btn-danger{flex:1;padding:8px;border-radius:8px;border:0.5px solid #E24B4A;background:transparent;color:#A32D2D;font-size:13px;cursor:pointer;transition:background .2s;font-family:inherit}
+.btn-danger:hover{background:#FCEBEB}
+.complete-banner{text-align:center;margin-top:1rem;padding:1rem;background:#EAF3DE;border-radius:12px;animation:pulse 1.5s ease-in-out infinite}
+.add-ex-btn{width:100%;padding:9px;border-radius:8px;border:0.5px dashed #bbb;background:transparent;color:#888;font-size:13px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px;font-family:inherit}
+.add-ex-btn:hover{border-color:#7F77DD;color:#7F77DD;background:#EEEDFE}
+.ripple-el{position:absolute;border-radius:50%;background:rgba(127,119,221,.25);pointer-events:none;animation:ripple .6s ease-out forwards;width:40px;height:40px;top:50%;left:50%;margin:-20px}
+.top-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.1rem}
+.card{background:#fff;border-radius:8px;border:0.5px solid #ddd;padding:10px 16px;text-align:center}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="top-row">
+    <span style="font-size:17px;font-weight:500">📋 מעקב אימונים</span>
+    <span id="today-label" style="font-size:12px;color:#666"></span>
+  </div>
+  <div class="week-grid" id="week-grid"></div>
+  <div id="main-content"></div>
+</div>
+
+<script>
+const SCHEDULE=[
+  {day:'ראשון',type:'chest',label:'חזה',icon:'💪',anim:'anim-muscle',color:'#7F77DD'},
+  {day:'שני',type:'run',label:'ריצה',icon:'🏃',anim:'anim-run',color:'#1D9E75'},
+  {day:'שלישי',type:'back',label:'גב',icon:'🏋️',anim:'anim-muscle',color:'#D85A30'},
+  {day:'רביעי',type:'legs1',label:'רגליים',icon:'🦵',anim:'anim-legs',color:'#BA7517'},
+  {day:'חמישי',type:'upper',label:'פלג עליון',icon:'💪',anim:'anim-muscle',color:'#185FA5'},
+  {day:'שישי',type:'rest',label:'מנוחה',icon:'😴',anim:'anim-rest',color:'#888'},
+  {day:'שבת',type:'legs2',label:'רגליים',icon:'🦵',anim:'anim-legs',color:'#BA7517'},
+];
+
+const DEFAULT_WORKOUTS={
+  chest:[
+    {name:"בנצ'",sets:'3X6-10',weight:'100 ק"ג',status:'near'},
+    {name:'מכונת אינקליין',sets:'3X6-10',weight:'42.5 כל צד',status:'far'},
+    {name:"צ'סט פליי / מכונה",sets:'3X6-10',weight:'17.5/60',status:'close'},
+    {name:'שולדר פרס / מכונה',sets:'2+2 X6-10',weight:'40/30',status:'far'},
+    {name:'פושדאון / אובר הד',sets:'3X6-10',weight:'37.5/40',status:'near'},
+  ],
+  back:[
+    {name:'מתח משקל',sets:'MAX',weight:'+20 ק"ג',status:'near'},
+    {name:'פולי עליון',sets:'3X6-10',weight:'90 ק"ג',status:'far'},
+    {name:'Back row / smith',sets:'3X6-10',weight:'35 ק"ג',status:'far'},
+    {name:'יד קדמית עם תמיכה',sets:'3X6-10',weight:'15 ק"ג',status:'near'},
+    {name:'יד קדמית ישיבה',sets:'3X6-10',weight:'17.5 ק"ג',status:'far'},
+    {name:'כתף אחורית מכונה',sets:'3X6-10',weight:'55 ק"ג',status:'near'},
+  ],
+  legs1:[
+    {name:'סקוואט ישיבה',sets:'3X6',weight:'100 ק"ג',status:'near'},
+    {name:'סקוואט קפיצה',sets:'3X5',weight:'20 ק"ג',status:'far'},
+    {name:'סקוואט רגיל',sets:'3X6-10',weight:'80 ק"ג',status:'far'},
+    {name:'לאנג בולגרי',sets:'3X6-10',weight:'20 ק"ג',status:'far'},
+    {name:"ג'אמפ בוקס",sets:'3X6-10',weight:'ללא',status:'far'},
+    {name:'תאומים',sets:'3X6-10',weight:'50 לצד',status:'near'},
+  ],
+  legs2:[
+    {name:'סקוואט ישיבה',sets:'3X6',weight:'100 ק"ג',status:'near'},
+    {name:'סקוואט קפיצה',sets:'3X5',weight:'20 ק"ג',status:'far'},
+    {name:'דדליפט / היפ טרסט',sets:'3X6-10',weight:'?',status:'far'},
+    {name:'מכונת המסטרינג',sets:'3X6-10',weight:'70 ק"ג',status:'far'},
+    {name:'פשיטת רגליים',sets:'3X6-10',weight:'90 ק"ג',status:'near'},
+    {name:'תאומים',sets:'3X20',weight:'100 ק"ג',status:'far'},
+  ],
+  upper:[
+    {name:"בנצ' חיובי",sets:'3X6-10',weight:'90 ק"ג',status:'near'},
+    {name:"צ'סט פליי / מכונה",sets:'3X6-10',weight:'17.5/60',status:'far'},
+    {name:'מתח משקל',sets:'3X6-10',weight:'+20 ק"ג',status:'near'},
+    {name:'T Bar Row',sets:'3X6-10',weight:'45 ק"ג',status:'far'},
+    {name:'מכונת דמוי מתח',sets:'3X6-10',weight:'?',status:'far'},
+    {name:'שולדר פרס / מכונה',sets:'2+2 X6-10',weight:'40/30',status:'near'},
+    {name:'כתף אחורית מכונה',sets:'3X6-10',weight:'55 ק"ג',status:'near'},
+  ],
+};
+
+const STATUS_LABEL={close:'קרוב להעלות',near:'מתקרב',far:'לא קרוב'};
+const STATUS_COLOR={close:'#E24B4A',near:'#EF9F27',far:'#888'};
+
+function loadState(){
+  try{const s=localStorage.getItem('wt_v2');if(s)return JSON.parse(s);}catch(e){}
+  return {done:{},workouts:JSON.parse(JSON.stringify(DEFAULT_WORKOUTS))};
+}
+function saveState(){try{localStorage.setItem('wt_v2',JSON.stringify(state))}catch(e){}}
+
+const state=loadState();
+let sel=0;
+
+function getKey(d,j){return d+'_'+j}
+function getTodayIdx(){const d=new Date().getDay();return d===0?0:d;}
+
+function renderWeek(){
+  const grid=document.getElementById('week-grid');
+  grid.innerHTML='';
+  SCHEDULE.forEach((s,i)=>{
+    const card=document.createElement('div');
+    card.className='day-card'+(i===sel?' active':'');
+    const exs=state.workouts[s.type];
+    const total=exs?exs.length:0;
+    const doneCount=exs?exs.filter((_,j)=>state.done[getKey(i,j)]).length:0;
+    card.innerHTML=`<div class="day-label">${s.day}</div>
+      <div class="day-icon" style="color:${s.color}"><span class="${i===sel?s.anim:''}">${s.icon}</span></div>
+      <div class="day-type" style="color:${s.color}">${s.label}</div>
+      ${total>0?`<div style="font-size:9px;color:#888;margin-top:2px">${doneCount}/${total}</div>`:''}`;
+    card.onclick=()=>{
+      const r=document.createElement('span');r.className='ripple-el';card.appendChild(r);setTimeout(()=>r.remove(),700);
+      sel=i;renderWeek();renderContent();
+    };
+    grid.appendChild(card);
+  });
+}
+
+function renderContent(){
+  const main=document.getElementById('main-content');
+  const s=SCHEDULE[sel];
+  if(s.type==='rest'){main.innerHTML=renderRest();return;}
+  if(s.type==='run'){main.innerHTML=renderRun();return;}
+  const exs=state.workouts[s.type];
+  const doneCount=exs.filter((_,j)=>state.done[getKey(sel,j)]).length;
+  const pct=Math.round(doneCount/exs.length*100);
+  const isComplete=pct===100;
+  main.innerHTML=`<div class="workout-view">
+    <div class="day-progress">
+      <div class="prog-label"><span>התקדמות</span><span style="font-weight:500;color:${isComplete?'#3B6D11':'#1a1a1a'}">${doneCount}/${exs.length} תרגילים</span></div>
+      <div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+    </div>
+    <div class="section-title"><span>${s.icon}</span><span>אימון ${s.label}</span>${isComplete?'<span style="color:#3B6D11;font-size:12px">✅ הושלם!</span>':''}</div>
+    <div class="exercise-list">
+      ${exs.map((ex,j)=>{
+        const done=state.done[getKey(sel,j)];
+        return `<div class="exercise-card${done?' done':''}">
+          <div class="ex-left"><div class="ex-name">${ex.name}</div><div class="ex-detail">${ex.sets} · ${ex.weight}</div></div>
+          <div class="ex-right">
+            <div style="display:flex;align-items:center;gap:4px">
+              <div class="status-dot" style="background:${STATUS_COLOR[ex.status]}"></div>
+              <span style="font-size:10px;color:#888">${STATUS_LABEL[ex.status]}</span>
+            </div>
+            <button class="edit-btn" onclick="openEditModal(${j})" aria-label="ערוך"><i class="ti ti-edit"></i></button>
+            <button class="check-btn${done?' checked':''}" onclick="toggleEx(${j})" aria-label="סמן"><i class="ti ${done?'ti-check':'ti-circle'}"></i></button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+    <button class="add-ex-btn" onclick="openAddModal()"><i class="ti ti-plus" style="font-size:14px"></i> הוסף תרגיל</button>
+    ${isComplete?`<div class="complete-banner">
+      <div style="font-size:30px">🏆</div>
+      <div style="font-weight:500;color:#3B6D11;margin:.4rem 0 .7rem">כל הכבוד! סיימת את האימון!</div>
+      <button class="btn-primary" style="max-width:220px;margin:auto;display:block" onclick="openPostWorkoutModal()">עדכן תרגילים לאימון הבא</button>
+    </div>`:''}
+  </div>`;
+}
+
+function toggleEx(j){
+  const key=getKey(sel,j);state.done[key]=!state.done[key];saveState();renderContent();renderWeek();
+}
+
+function openEditModal(j){
+  const ex=state.workouts[SCHEDULE[sel].type][j];
+  const overlay=document.createElement('div');overlay.className='overlay';overlay.id='modal-overlay';
+  overlay.innerHTML=`<div class="modal">
+    <div class="modal-title"><i class="ti ti-edit" style="font-size:16px"></i> עריכת תרגיל</div>
+    <div class="modal-section"><div class="modal-label">שם התרגיל</div><input class="modal-input" id="m-name" value="${ex.name}"></div>
+    <div class="modal-section"><div class="modal-label">משקל עבודה</div><input class="modal-input" id="m-weight" value="${ex.weight}"></div>
+    <div class="modal-section"><div class="modal-label">סטים × חזרות</div><input class="modal-input" id="m-sets" value="${ex.sets}"></div>
+    <div class="modal-section"><div class="modal-label">סטטוס</div>
+      <select class="modal-input" id="m-status">
+        <option value="close" ${ex.status==='close'?'selected':''}>🔴 קרוב להעלות</option>
+        <option value="near" ${ex.status==='near'?'selected':''}>🟡 מתקרב</option>
+        <option value="far" ${ex.status==='far'?'selected':''}>⚪ לא קרוב</option>
+      </select></div>
+    <div class="btn-row">
+      <button class="btn-danger" onclick="deleteExercise(${j})"><i class="ti ti-trash" style="font-size:13px"></i> מחק</button>
+      <button class="btn-secondary" onclick="closeModal()">ביטול</button>
+      <button class="btn-primary" onclick="saveEdit(${j})">שמור</button>
+    </div>
+  </div>`;
+  document.getElementById('main-content').appendChild(overlay);
+}
+
+function openAddModal(){
+  const overlay=document.createElement('div');overlay.className='overlay';overlay.id='modal-overlay';
+  overlay.innerHTML=`<div class="modal">
+    <div class="modal-title"><i class="ti ti-plus" style="font-size:16px"></i> הוסף תרגיל חדש</div>
+    <div class="modal-section"><div class="modal-label">שם התרגיל</div><input class="modal-input" id="m-name" placeholder="לדוגמה: כפיפות בייספס"></div>
+    <div class="modal-section"><div class="modal-label">משקל עבודה</div><input class="modal-input" id="m-weight" placeholder='לדוגמה: 20 ק"ג'></div>
+    <div class="modal-section"><div class="modal-label">סטים × חזרות</div><input class="modal-input" id="m-sets" placeholder="לדוגמה: 3X10"></div>
+    <div class="modal-section"><div class="modal-label">סטטוס</div>
+      <select class="modal-input" id="m-status">
+        <option value="far">⚪ לא קרוב לעלות</option>
+        <option value="near">🟡 מתקרב</option>
+        <option value="close">🔴 קרוב להעלות</option>
+      </select></div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="closeModal()">ביטול</button>
+      <button class="btn-primary" onclick="saveNewExercise()">הוסף</button>
+    </div>
+  </div>`;
+  document.getElementById('main-content').appendChild(overlay);
+}
+
+function openPostWorkoutModal(){
+  const exs=state.workouts[SCHEDULE[sel].type];
+  const rows=exs.map((ex,j)=>`
+    <div style="background:#f5f5f0;border-radius:8px;padding:10px 12px;margin-bottom:8px">
+      <div style="font-size:13px;font-weight:500;margin-bottom:8px">${ex.name}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><div class="modal-label" style="font-size:11px">משקל</div><input class="modal-input" id="pw-weight-${j}" value="${ex.weight}" style="font-size:12px;padding:5px 8px"></div>
+        <div><div class="modal-label" style="font-size:11px">סטים × חזרות</div><input class="modal-input" id="pw-sets-${j}" value="${ex.sets}" style="font-size:12px;padding:5px 8px"></div>
+      </div>
+      <div style="margin-top:6px"><div class="modal-label" style="font-size:11px">סטטוס</div>
+        <select class="modal-input" id="pw-status-${j}" style="font-size:12px;padding:5px 8px">
+          <option value="close" ${ex.status==='close'?'selected':''}>🔴 קרוב להעלות</option>
+          <option value="near" ${ex.status==='near'?'selected':''}>🟡 מתקרב</option>
+          <option value="far" ${ex.status==='far'?'selected':''}>⚪ לא קרוב</option>
+        </select>
+      </div>
+    </div>`).join('');
+  const overlay=document.createElement('div');overlay.className='overlay';overlay.id='modal-overlay';overlay.style.alignItems='flex-start';overlay.style.padding='1rem 0';
+  overlay.innerHTML=`<div class="modal" style="max-height:520px;overflow-y:auto">
+    <div class="modal-title"><i class="ti ti-settings" style="font-size:16px"></i> עדכון לאימון הבא</div>
+    <p style="font-size:12px;color:#666;margin-bottom:1rem">ערוך משקלים, חזרות וסטטוס לכל תרגיל</p>
+    ${rows}
+    <div class="btn-row" style="position:sticky;bottom:0;background:#fff;padding-top:8px">
+      <button class="btn-secondary" onclick="closeModal()">ביטול</button>
+      <button class="btn-primary" onclick="savePostWorkout()">✅ שמור הכל</button>
+    </div>
+  </div>`;
+  document.getElementById('main-content').appendChild(overlay);
+}
+
+function saveEdit(j){
+  const exs=state.workouts[SCHEDULE[sel].type];
+  exs[j].name=document.getElementById('m-name').value.trim()||exs[j].name;
+  exs[j].weight=document.getElementById('m-weight').value.trim()||exs[j].weight;
+  exs[j].sets=document.getElementById('m-sets').value.trim()||exs[j].sets;
+  exs[j].status=document.getElementById('m-status').value;
+  saveState();closeModal();renderContent();
+}
+
+function deleteExercise(j){
+  const exs=state.workouts[SCHEDULE[sel].type];exs.splice(j,1);
+  const newDone={};
+  Object.keys(state.done).forEach(k=>{
+    const[d,i]=k.split('_').map(Number);
+    if(d===sel){if(i<j)newDone[k]=state.done[k];else if(i>j)newDone[d+'_'+(i-1)]=state.done[k];}
+    else newDone[k]=state.done[k];
+  });
+  state.done=newDone;saveState();closeModal();renderContent();renderWeek();
+}
+
+function saveNewExercise(){
+  const name=document.getElementById('m-name').value.trim();if(!name)return;
+  state.workouts[SCHEDULE[sel].type].push({name,weight:document.getElementById('m-weight').value.trim()||'—',sets:document.getElementById('m-sets').value.trim()||'3X10',status:document.getElementById('m-status').value});
+  saveState();closeModal();renderContent();renderWeek();
+}
+
+function savePostWorkout(){
+  const exs=state.workouts[SCHEDULE[sel].type];
+  exs.forEach((ex,j)=>{
+    const w=document.getElementById('pw-weight-'+j);const s=document.getElementById('pw-sets-'+j);const st=document.getElementById('pw-status-'+j);
+    if(w)ex.weight=w.value.trim()||ex.weight;if(s)ex.sets=s.value.trim()||ex.sets;if(st)ex.status=st.value;
+  });
+  const newDone={};Object.keys(state.done).forEach(k=>{if(!k.startsWith(sel+'_'))newDone[k]=state.done[k];});
+  state.done=newDone;saveState();closeModal();renderContent();renderWeek();
+}
+
+function closeModal(){const o=document.getElementById('modal-overlay');if(o)o.remove();}
+
+function renderRest(){return`<div class="rest-view">
+  <div style="font-size:64px;animation:breathe 2.5s ease-in-out infinite;display:inline-block">😴</div>
+  <h3 style="font-size:18px;font-weight:500;margin:.8rem 0 .4rem">יום מנוחה</h3>
+  <p style="color:#666;font-size:13px;line-height:1.6;max-width:260px;margin:auto">השרירים גדלים בזמן מנוחה — שינה טובה ותזונה</p>
+  <div style="margin-top:1.2rem;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+    ${[['💧','שתייה','3+ ליטר'],['🥩','חלבון','1.8+ גרם/ק"ג'],['🛌','שינה','7-9 שעות']].map(([ic,t,s])=>`
+    <div class="card"><div style="font-size:20px;margin-bottom:3px">${ic}</div><div style="font-weight:500;font-size:13px">${t}</div><div style="color:#888;font-size:11px">${s}</div></div>`).join('')}
+  </div>
+</div>`;}
+
+function renderRun(){return`<div class="run-view">
+  <div style="font-size:64px;animation:run 0.7s linear infinite;display:inline-block">🏃</div>
+  <h3 style="font-size:18px;font-weight:500;margin:.8rem 0 .4rem">יום ריצה</h3>
+  <p style="color:#666;font-size:13px;margin-bottom:1.2rem">ריצת איכות</p>
+  <div style="background:#f5f5f0;border-radius:8px;padding:12px 16px;text-align:right;margin-bottom:8px">
+    <div style="font-size:13px;font-weight:500;margin-bottom:4px">🎯 אינטרוולים מומלצים</div>
+    <div style="font-size:12px;color:#666;line-height:1.6">חימום 10 דקות ← 6×400מ׳ קצב מהיר, 90 שניות מנוחה ← שחרור 10 דקות</div>
+  </div>
+  <div style="background:#f5f5f0;border-radius:8px;padding:12px 16px;text-align:right">
+    <div style="font-size:13px;font-weight:500;margin-bottom:4px">💡 טיפ</div>
+    <div style="font-size:12px;color:#666;line-height:1.6">שאף 3 צעדים, נשוף 2 — קצב שמאפשר שיחה קצרה</div>
+  </div>
+</div>`;}
+
+const todayIdx=getTodayIdx();
+document.getElementById('today-label').textContent='יום '+['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][todayIdx];
+sel=todayIdx<7?todayIdx:0;
+renderWeek();renderContent();
+</script>
+</body>
+</html>
